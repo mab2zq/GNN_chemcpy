@@ -84,7 +84,7 @@ class NNCalculator:
         self._energy, self._forces = self.nn.energy_and_forces_from_scaled_atomic_properties(Ea, self.charges, Dij, self.Z, self.R, self.idx_i, self.idx_j)
 
         #create TensorFlow session and load neural network(s)
-        self._sess = tf.Session()
+        self._sess = tf.compat.v1.Session()
         if(type(self.checkpoint) is not list):
             self.nn.restore(self.sess, self.checkpoint)
 

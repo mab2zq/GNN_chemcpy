@@ -50,12 +50,12 @@ class NeuralNetwork:
         self._activation_fn = activation_fn
         self._scope = scope
 
-        with tf.variable_scope(self.scope):
+        with tf.compat.v1.variable_scope(self.scope):
             #keep probability for dropout regularization
-            self._keep_prob = tf.placeholder_with_default(1.0, shape=[], name="keep_prob")
+            self._keep_prob = tf.compat.v1.placeholder_with_default(1.0, shape=[], name="keep_prob")
 
             #atom embeddings (we go up to Pu(94), 95 because indices start with 0)
-            self._embeddings = tf.Variable(tf.random_uniform([95, self.F], minval=-np.sqrt(3), maxval=np.sqrt(3), seed=seed, dtype=dtype), name="embeddings", dtype=dtype)
+            self._embeddings = tf.Variable(tf.random.uniform([95, self.F], minval=-np.sqrt(3), maxval=np.sqrt(3), seed=seed, dtype=dtype), name="embeddings", dtype=dtype)
             tf.summary.histogram("embeddings", self.embeddings)  
 
             #radial basis function expansion layer
@@ -99,7 +99,7 @@ class NeuralNetwork:
                     OutputBlock(F, num_residual_output, activation_fn=activation_fn, seed=seed, scope="output_block"+str(i), keep_prob=self.keep_prob, dtype=dtype))
                                 
             #saver node to save/restore the model
-            self._saver = tf.train.Saver(self.variables, save_relative_paths=True, max_to_keep=50)
+            self._saver = tf.compat.v1.train.Saver(self.variables, save_relative_paths=True, max_to_keep=50)
 
     def calculate_interatomic_distances(self, R, idx_i, idx_j, offsets=None):
         #calculate interatomic distances
@@ -162,7 +162,7 @@ class NeuralNetwork:
                     Ea += d3_autoev*edisp(Z, Dij/d3_autoang, idx_i, idx_j, s6=self.s6, s8=self.s8, a1=self.a1, a2=self.a2, cutoff=self.lr_cut/d3_autoang)
                 else:
                     Ea += d3_autoev*edisp(Z, Dij/d3_autoang, idx_i, idx_j, s6=self.s6, s8=self.s8, a1=self.a1, a2=self.a2)
-        return tf.squeeze(tf.segment_sum(Ea, batch_seg))
+        return tf.squeeze(tf.math.segment_sum(Ea, batch_seg))
 
     #calculates the energy and forces given the scaled atomic atomic properties (in order to prevent recomputation if atomic properties are calculated)
     def energy_and_forces_from_scaled_atomic_properties(self, Ea, Qa, Dij, Z, R, idx_i, idx_j, batch_seg=None):
@@ -207,11 +207,11 @@ class NeuralNetwork:
             if batch_seg is None:
                 batch_seg = tf.zeros_like(Z)
             #number of atoms per batch (needed for charge scaling)
-            Na_per_batch = tf.segment_sum(tf.ones_like(batch_seg, dtype=self.dtype), batch_seg)
+            Na_per_batch = tf.math.segment_sum(tf.ones_like(batch_seg, dtype=self.dtype), batch_seg)
             if Q_tot is None: #assume desired total charge zero if not given
                 Q_tot = tf.zeros_like(Na_per_batch, dtype=self.dtype)
             #return scaled charges (such that they have the desired total charge)
-            return Qa + tf.gather(((Q_tot-tf.segment_sum(Qa, batch_seg))/Na_per_batch), batch_seg)
+            return Qa + tf.gather(((Q_tot-tf.math.segment_sum(Qa, batch_seg))/Na_per_batch), batch_seg)
 
     #switch function for electrostatic interaction (switches between shielded and unshielded electrostatic interaction)
     def _switch(self, Dij):
@@ -248,7 +248,7 @@ class NeuralNetwork:
             #combine shielded and ordinary interactions and apply prefactors 
             Eele = self.kehalf*Qi*Qj*(cswitch*Eele_shielded + switch*Eele_ordinary)
             Eele = tf.where(Dij <= cut, Eele, tf.zeros_like(Eele))
-        return tf.segment_sum(Eele, idx_i) 
+        return tf.math.segment_sum(Eele, idx_i) 
 
     #save the current model
     def save(self, sess, save_path, global_step=None):
@@ -281,7 +281,7 @@ class NeuralNetwork:
     @property
     def variables(self):
         scope_filter = self.scope + '/'
-        varlist = tf.get_collection(tf.GraphKeys.GLOBAL_VARIABLES, scope=scope_filter)
+        varlist = tf.compat.v1.get_collection(tf.compat.v1.GraphKeys.GLOBAL_VARIABLES, scope=scope_filter)
         return { v.name[len(scope_filter):]: v for v in varlist }
     
     @property

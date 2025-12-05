@@ -16,7 +16,7 @@ class RBFLayer(NeuronLayer):
         super().__init__(1, K, None)
         self._K = K
         self._cutoff = cutoff
-        with tf.variable_scope(scope):
+        with tf.compat.v1.variable_scope(scope):
             #initialize centers
             centers = softplus_inverse(np.linspace(1.0,np.exp(-cutoff),K))
             self._centers = tf.nn.softplus(tf.Variable(np.asarray(centers), name="centers", dtype=dtype))

@@ -12,7 +12,7 @@ class InteractionLayer(NeuronLayer):
     def __init__(self, K, F, num_residual, activation_fn=None, seed=None, scope=None, keep_prob=1.0, dtype=tf.float32):
         super().__init__(K, F, activation_fn)
         self._keep_prob = keep_prob
-        with tf.variable_scope(scope):
+        with tf.compat.v1.variable_scope(scope):
             #transforms radial basis functions to feature space
             self._k2f = DenseLayer(K, F, W_init=tf.zeros([K, F], dtype=dtype), use_bias=False, seed=seed, scope='k2f', dtype=dtype)
             #rearrange feature vectors for computing the "message"
@@ -65,7 +65,7 @@ class InteractionLayer(NeuronLayer):
         g = self.k2f(rbf)
         #calculate contribution of neighbors and central atom
         xi = self.dense_i(xa)
-        xj = tf.segment_sum(g*tf.gather(self.dense_j(xa), idx_j), idx_i)
+        xj = tf.math.segment_sum(g*tf.gather(self.dense_j(xa), idx_j), idx_i)
         #add contributions to get the "message" 
         m = xi + xj 
         for i in range(len(self.residual_layer)):

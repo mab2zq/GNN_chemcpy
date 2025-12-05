@@ -52,7 +52,7 @@ def _ncoord(Zi, Zj, r, idx_i, cutoff=None, k1=d3_k1, rcov=d3_rcov):
     damp = 1.0/(1.0+tf.exp(-k1*(rr-1.0)))
     if cutoff is not None:
         damp *= _smootherstep(r, cutoff)
-    return tf.segment_sum(damp,idx_i)
+    return tf.math.segment_sum(damp,idx_i)
 
 def _getc6(ZiZj, nci, ncj, c6ab=d3_c6ab, k3=d3_k3):
     '''
@@ -125,6 +125,6 @@ def edisp(Z, r, idx_i, idx_j, cutoff=None, r2=None,
         e8 = tf.where(r < cutoff, e8, tf.zeros_like(e8))
     e6 = -0.5*s6*c6*e6
     e8 = -0.5*s8*c8*e8
-    return tf.segment_sum(e6+e8,idx_i)
+    return tf.math.segment_sum(e6+e8,idx_i)
 
 
